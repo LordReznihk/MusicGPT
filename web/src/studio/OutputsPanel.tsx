@@ -162,7 +162,7 @@ export function OutputsPanel ({ config, save, statuses, ffmpeg, onError }: Props
                 {st?.last_error && <div className="text-xs text-red-400 mt-1">{st.last_error}</div>}
                 {showLog === o.id && st && (
                   <div className="mt-2 text-xs font-mono bg-black/60 p-2 rounded max-h-60 overflow-auto whitespace-pre-wrap">
-                    <div className="text-gray-400 mb-1">$ ffmpeg {st.command}</div>
+                    <div className="text-gray-400 mb-1">$ {st.command}</div>
                     {st.log.join('\n')}
                   </div>
                 )}
