@@ -87,16 +87,19 @@ impl ObsClient {
         let this = self.clone();
         tokio::spawn(async move {
             let res = run(cfg, status.clone(), rx, cancel.clone()).await;
-            let mut s = status.lock().unwrap();
-            s.connected = false;
-            s.connecting = false;
-            if let Err(e) = res {
-                s.error = Some(e);
+            // A newer connect() may own the status now; only a live session reports.
+            if cancel.is_cancelled() {
+                return;
             }
-            drop(s);
-            if !cancel.is_cancelled() {
-                *this.tx.lock().unwrap() = None;
+            {
+                let mut s = status.lock().unwrap();
+                s.connected = false;
+                s.connecting = false;
+                if let Err(e) = res {
+                    s.error = Some(e);
+                }
             }
+            *this.tx.lock().unwrap() = None;
         });
     }
 
