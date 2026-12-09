@@ -101,6 +101,15 @@ struct Args {
     /// [UI mode] Exposes the MusicGPT web app in 0.0.0.0 instead of 127.0.0.1.
     #[arg(long, default_value = "false")]
     ui_expose: bool,
+
+    /// [UI mode] Do not start the broadcast Studio (mixer, playout, streaming, OBS) at /studio.
+    #[arg(long, default_value = "false")]
+    no_studio: bool,
+
+    /// [UI mode] Run only the broadcast Studio. Skips downloading and loading the
+    /// MusicGen models, so the app starts instantly. Music generation is disabled.
+    #[arg(long, default_value = "false")]
+    studio_only: bool,
 }
 
 impl Args {
@@ -110,6 +119,12 @@ impl Args {
         }
         if self.secs > 30 {
             return Err(anyhow!("--secs must <= 30"));
+        }
+        if self.studio_only && self.no_studio {
+            return Err(anyhow!("--studio-only and --no-studio cannot be used together"));
+        }
+        if self.studio_only && !self.prompt.is_empty() {
+            return Err(anyhow!("--studio-only runs the web UI; do not pass a prompt"));
         }
         if self.no_interactive && self.prompt.is_empty() {
             return Err(anyhow!(
@@ -134,6 +149,24 @@ pub async fn cli() -> anyhow::Result<()> {
     );
     let root = storage.root.clone();
 
+    if args.studio_only {
+        let studio = crate::studio::Studio::start(root.clone(), args.ui_port).await;
+        return run_web_server(
+            root,
+            storage,
+            NoModelProcessor,
+            RunWebServerOptions {
+                name: "Studio only (generation disabled)".to_string(),
+                device: "None".to_string(),
+                port: args.ui_port,
+                auto_open: !args.ui_no_open,
+                expose: args.ui_expose,
+                studio: Some(studio),
+            },
+        )
+        .await;
+    }
+
     let mut ort_builder = onnxruntime_lib::init::init(storage.clone()).await?;
     let device = if args.gpu {
         warn!("GPU support is experimental, it might not work on most platforms");
@@ -154,6 +187,11 @@ pub async fn cli() -> anyhow::Result<()> {
     .await?;
 
     if args.prompt.is_empty() {
+        let studio = if args.no_studio {
+            None
+        } else {
+            Some(crate::studio::Studio::start(root.clone(), args.ui_port).await)
+        };
         run_web_server(
             root,
             storage,
@@ -164,6 +202,7 @@ pub async fn cli() -> anyhow::Result<()> {
                 port: args.ui_port,
                 auto_open: true,
                 expose: args.ui_expose,
+                studio,
             },
         )
         .await
@@ -180,5 +219,22 @@ pub async fn cli() -> anyhow::Result<()> {
             },
         )
         .await
+    }
+}
+
+/// Used by --studio-only: the chat UI stays reachable but every generation
+/// request fails with a clear message instead of loading the models.
+struct NoModelProcessor;
+
+impl JobProcessor for NoModelProcessor {
+    fn process(
+        &self,
+        _prompt: &str,
+        _secs: usize,
+        _on_progress: Box<dyn Fn(f32, f32) -> bool + Sync + Send + 'static>,
+    ) -> ort::Result<std::collections::VecDeque<f32>> {
+        Err(ort::Error::new(
+            "Music generation is off because MusicGPT was started with --studio-only",
+        ))
     }
 }

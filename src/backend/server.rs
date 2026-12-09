@@ -3,6 +3,7 @@ use axum::response::Html;
 use axum::routing::get;
 use axum::Router;
 use std::path::Path;
+use std::sync::Arc;
 use tower_http::services::ServeDir;
 use tracing::info;
 
@@ -18,6 +19,9 @@ pub struct RunWebServerOptions {
     pub port: usize,
     pub auto_open: bool,
     pub expose: bool,
+    /// The broadcast Studio (mixer, playout, streaming, OBS). None keeps the
+    /// original chat-only app.
+    pub studio: Option<Arc<crate::studio::Studio>>,
 }
 
 pub async fn run_web_server<T, S, P>(
@@ -44,7 +48,7 @@ where
         ai_broadcast_tx,
     };
 
-    let app = Router::new()
+    let mut app = Router::new()
         .fallback(get(web_app))
         .nest_service("/files", ServeDir::new(root))
         .route(
@@ -54,6 +58,9 @@ where
                 ws.on_upgrade(move |ws| ws_handler.handle(ws))
             }),
         );
+    if let Some(studio) = opts.studio.clone() {
+        app = app.merge(crate::studio::studio_router(studio));
+    }
 
     let port = opts.port;
     let host = if opts.expose { "0.0.0.0" } else { "127.0.0.1" };
@@ -325,6 +332,7 @@ mod tests {
             port,
             auto_open: false,
             expose: false,
+            studio: None,
         };
         tokio::spawn(run_web_server(
             app_fs.root.clone(),

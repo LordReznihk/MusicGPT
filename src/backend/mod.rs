@@ -32,6 +32,7 @@ mod tests {
             port: 8642,
             auto_open: false,
             expose: false,
+            studio: None,
         };
         run_web_server(storage.root.clone(), storage, processor, options).await
     }

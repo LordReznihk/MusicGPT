@@ -7,6 +7,7 @@ mod musicgen_models;
 mod onnxruntime_lib;
 mod storage;
 mod storage_ext;
+mod studio;
 mod terminal;
 
 use log::error;
