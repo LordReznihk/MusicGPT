@@ -276,7 +276,9 @@ impl Engine {
             pcm: pcm.clone(),
             now_playing: np_rx,
         };
-        let engine = Engine {
+        // cpal streams are not Send, so the engine (which owns the device
+        // streams) is built on the mixer thread and never leaves it.
+        let build = move || Engine {
             rx,
             tx,
             snapshot,
@@ -314,7 +316,7 @@ impl Engine {
         };
         std::thread::Builder::new()
             .name("studio-mixer".into())
-            .spawn(move || engine.run())
+            .spawn(move || build().run())
             .expect("could not start the mixer thread");
         handle
     }
