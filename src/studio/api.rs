@@ -127,7 +127,7 @@ pub fn studio_router(studio: Arc<Studio>) -> Router {
         .route("/api/studio/playlog.csv", get(playlog))
         .route("/studio/overlay", get(overlay))
         .route("/live/:file", get(lan_stream))
-        .nest_service("/live/hls", ServeDir::new(hls_dir))
+        .nest_service("/hls", ServeDir::new(hls_dir))
         .with_state(studio)
 }
 

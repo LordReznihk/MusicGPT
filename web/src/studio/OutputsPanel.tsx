@@ -22,7 +22,7 @@ const KIND_HELP: Record<OutputKind, string> = {
   rtmp: 'Paste the full server URL including the stream key, for example rtmps://a.rtmp.youtube.com/live2/YOUR-KEY. YouTube needs video, so pick a video source.',
   srt: 'Example: srt://192.168.1.20:9000?mode=caller. Needs ffmpeg-full (brew install ffmpeg-full).',
   rist: 'Example: rist://192.168.1.20:1968. Needs ffmpeg-full (brew install ffmpeg-full).',
-  hls: 'Served by this app at /live/hls/<id>/index.m3u8. Works in Safari and VLC on your network.',
+  hls: 'Served by this app at /hls/<id>/index.m3u8. Works in Safari and VLC on your network.',
   lan: 'MP3 stream served by this app at /live/<mount>.mp3. OBS can pull it as a Media Source; the OBS tab does this for you.',
   record: 'Records the program feed. Leave the folder empty to use the MusicGPT data folder.',
 }

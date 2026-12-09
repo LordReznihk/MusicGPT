@@ -299,7 +299,7 @@ pub fn build_command(cfg: &OutputConfig, data_root: &Path, http_port: usize) -> 
                 "-hls_flags", "delete_segments+omit_endlist",
                 &dir.join("index.m3u8").to_string_lossy(),
             ]);
-            url = Some(format!("http://<this-computer>:{http_port}/live/hls/{}/index.m3u8", cfg.id));
+            url = Some(format!("http://<this-computer>:{http_port}/hls/{}/index.m3u8", cfg.id));
         }
         OutputKind::Record => {
             let dir = if cfg.path.is_empty() {
