@@ -10,6 +10,7 @@ import { useChats } from "./backend/useChats.ts";
 import ResponsiveDrawer, { ResponsiveDrawerEntry } from "./components/ResponsiveDrawer.tsx";
 import { ToggleButton } from "./components/ToggleButton.tsx";
 import { useRoutedApp } from "./RoutedAppHooks.ts";
+import { Link } from "react-router-dom";
 
 function App () {
   const { chatId, goToChat } = useRoutedApp()
@@ -53,6 +54,10 @@ function App () {
         </div>
         <StatusIndicator className="m-2 w-fit"/>
         <div className="w-1/3 flex flex-row justify-end">
+          <Link to="/studio" className="mr-3 px-3 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold"
+                title="Live broadcasting studio: mixer, playout, streaming and OBS">
+            Studio
+          </Link>
           <ThemeToggle className="mr-2" onToggle={toggleTheme} theme={theme}/>
         </div>
       </div>
